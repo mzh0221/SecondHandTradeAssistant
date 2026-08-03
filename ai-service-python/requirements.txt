@@ -1,0 +1,13 @@
+# Python AI 增强服务依赖（Python 3.10+）
+# FastAPI 服务框架
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.29,<1.0
+pydantic>=2.6,<3.0
+
+# LangChain 生态：LLM 调用统一走 LangChain
+langchain>=0.3,<1.0
+langchain-core>=0.3,<1.0
+langchain-openai>=0.2,<1.0
+
+# 加载 .env 配置文件（LLM_BASE_URL / LLM_API_KEY / LLM_MODEL）
+python-dotenv>=1.0,<2.0

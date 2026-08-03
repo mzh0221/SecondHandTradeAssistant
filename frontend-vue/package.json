@@ -1,0 +1,22 @@
+{
+  "name": "second-hand-trade-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "校园二手交易智能助手 - 前端（Vue3 + Element Plus，视觉风格致敬南京林业大学官网 njfu.edu.cn）",
+  "scripts": {
+    "serve": "vue-cli-service serve",
+    "build": "vue-cli-service build"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "axios": "^1.7.2",
+    "element-plus": "^2.7.6",
+    "vue": "^3.4.31",
+    "vue-router": "^4.4.0"
+  },
+  "devDependencies": {
+    "@vue/cli-plugin-babel": "~5.0.8",
+    "@vue/cli-service": "~5.0.8",
+    "@vue/compiler-sfc": "^3.4.31"
+  }
+}

@@ -1,0 +1,23 @@
+# Java / Maven
+backend-java/target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# Python
+ai-service-python/.venv/
+__pycache__/
+*.pyc
+
+# Node / Vue
+frontend-vue/node_modules/
+frontend-vue/dist/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# 环境变量（含密钥，勿提交）
+.env

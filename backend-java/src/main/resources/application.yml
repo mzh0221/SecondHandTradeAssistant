@@ -1,0 +1,33 @@
+# 校园二手交易智能助手 - Java 后端配置
+# 默认连接本机 MySQL：root/123456@localhost:3306/second_hand_trade
+# 支持通过环境变量覆盖：MYSQL_USER / MYSQL_PASSWORD / MYSQL_URL / PYTHON_URL
+server:
+  port: 8080
+
+spring:
+  application:
+    name: second-hand-trade-backend
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/second_hand_trade?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  # JSON 序列化：日期时间格式
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+mybatis:
+  # 数据库下划线字段自动映射为驼峰属性（item_condition -> itemCondition）
+  configuration:
+    map-underscore-to-camel-case: true
+  # 注解式 Mapper，无需 mapper-locations
+
+# AI 服务（Python FastAPI，端口 8000；可用 PYTHON_URL 环境变量覆盖）
+ai:
+  service:
+    base-url: ${PYTHON_URL:http://localhost:8000}
+
+logging:
+  level:
+    com.trade: info

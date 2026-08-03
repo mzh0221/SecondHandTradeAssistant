@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+      校园二手交易智能助手 - Java 后端
+      技术栈：Spring Boot 3.3.x + MyBatis(注解式 Mapper) + MySQL + Lombok
+      说明：
+        1. 本机 JDK 为 26，Spring Boot 3.3.x 官方支持到 JDK 21/22，故编译目标锁定为 Java 17（向下兼容、最稳）。
+        2. Lombok 需显式覆盖为高版本（1.18.44+）以兼容 JDK 26 编译器；若编译仍报 Lombok 与 javac 不兼容，
+           请将 lombok.version 提升到 1.18.46 及更高版本。
+        3. OpenFeign 依赖已按需求省略，AI 服务调用使用 RestTemplate（见 config/PythonAIClient）。
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.3.13</version>
+        <relativePath/> <!-- 从仓库解析父 POM -->
+    </parent>
+
+    <groupId>com.trade</groupId>
+    <artifactId>second-hand-trade-backend</artifactId>
+    <version>1.0.0</version>
+    <name>second-hand-trade-backend</name>
+    <description>校园二手交易智能助手 Java 后端</description>
+
+    <properties>
+        <!-- 编译目标：JDK 17（本机 JDK 26 可向下编译） -->
+        <java.version>17</java.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <!-- mybatis-spring-boot-starter 3.0.x 适配 Spring Boot 3.x -->
+        <mybatis-spring-boot.version>3.0.5</mybatis-spring-boot.version>
+        <!-- 高版本 Lombok，兼容 JDK 26 编译器（1.18.44 在 JDK26 下注解不生效，升级至 1.18.46） -->
+        <lombok.version>1.18.46</lombok.version>
+    </properties>
+
+    <dependencies>
+        <!-- Web：Spring MVC + 内嵌 Tomcat -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- MyBatis 注解式 Mapper（mybatis-spring-boot-starter 3.0.x） -->
+        <dependency>
+            <groupId>org.mybatis.spring.boot</groupId>
+            <artifactId>mybatis-spring-boot-starter</artifactId>
+            <version>${mybatis-spring-boot.version}</version>
+        </dependency>
+
+        <!-- MySQL 驱动（mysql-connector-j，版本由 Spring Boot 统一管理） -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Lombok：自动生成 getter/setter 等样板代码 -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- 用户登录：BCrypt 密码加盐哈希（spring-security-crypto 为独立加密模块，不引入完整 Spring Security） -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
+        <!-- 测试依赖（当前无测试用例，保留以备后续） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+              maven-compiler-plugin：
+              JDK 23+ 默认不再从 classpath 隐式发现注解处理器（Lombok 依赖注解处理），
+              必须通过 annotationProcessorPaths 显式声明 processor path，并开启 proc=full。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <proc>full</proc>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <!-- Spring Boot 打包插件 -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

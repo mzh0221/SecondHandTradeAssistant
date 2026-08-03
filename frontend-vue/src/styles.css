@@ -1,0 +1,178 @@
+/* ============================================================
+   校园二手交易智能助手 - 全局样式
+   视觉风格致敬南京林业大学官网 njfu.edu.cn（非官方）
+   主色：深绿 #006f4f | 辅助绿 #308a70 / #8cbbae
+   强调橙 #e6901e | 链接青 #009dab | 背景 #f5f6f0 | 正文 #333 / #666
+   ============================================================ */
+
+:root {
+  --njfu-green: #006f4f;
+  --njfu-green-2: #308a70;
+  --njfu-green-3: #8cbbae;
+  --njfu-orange: #e6901e;
+  --njfu-cyan: #009dab;
+  --njfu-bg: #f5f6f0;
+  --njfu-text: #333333;
+  --njfu-text-2: #666666;
+
+  /* Element Plus 主题色覆盖（主色 → 南林深绿） */
+  --el-color-primary: #006f4f;
+  --el-color-primary-light-3: #308a70;
+  --el-color-primary-light-5: #5aa187;
+  --el-color-primary-light-7: #8cbbae;
+  --el-color-primary-light-8: #b0d0c6;
+  --el-color-primary-light-9: #d9eae4;
+  --el-color-primary-dark-2: #00593f;
+  --el-border-radius-base: 4px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Helvetica,
+    Arial, "Hiragino Sans GB", sans-serif;
+  background-color: var(--njfu-bg);
+  color: var(--njfu-text);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--njfu-cyan);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--njfu-green);
+  text-decoration: underline;
+}
+
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ---------- 板块标题：左侧橙色竖条 + 右侧“更多” ---------- */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid var(--njfu-green);
+  padding-bottom: 8px;
+  margin-bottom: 18px;
+}
+
+.section-header .title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--njfu-text);
+}
+
+.section-header .title::before {
+  content: "";
+  width: 5px;
+  height: 22px;
+  background: var(--njfu-orange);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.section-header .more {
+  color: var(--njfu-cyan);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.section-header .more:hover {
+  color: var(--njfu-green);
+  text-decoration: underline;
+}
+
+/* ---------- 通用页面容器 ---------- */
+.page-body {
+  padding: 24px 0 40px;
+}
+
+/* ---------- 卡片 ---------- */
+.njfu-card {
+  background: #ffffff;
+  border-radius: 6px;
+  border: 1px solid #e6e8df;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.njfu-card:hover {
+  box-shadow: 0 6px 16px rgba(0, 111, 79, 0.14);
+  transform: translateY(-2px);
+}
+
+/* ---------- 文本工具类 ---------- */
+.text-orange {
+  color: var(--njfu-orange) !important;
+}
+
+.text-green {
+  color: var(--njfu-green) !important;
+}
+
+.text-cyan {
+  color: var(--njfu-cyan) !important;
+}
+
+.text-gray {
+  color: var(--njfu-text-2);
+}
+
+.price-text {
+  color: var(--njfu-orange);
+  font-weight: 700;
+}
+
+.ellipsis-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* ---------- 空状态 ---------- */
+.page-empty {
+  padding: 60px 0;
+  text-align: center;
+  color: var(--njfu-text-2);
+}
+
+/* ---------- Element Plus 细节微调 ---------- */
+.el-button--primary {
+  font-weight: 600;
+}
+
+.el-pagination {
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.el-loading-mask {
+  background-color: rgba(245, 246, 240, 0.85);
+}
