@@ -13,18 +13,42 @@ echo "================================================"
 
 # ---------- 1. MySQL ----------
 echo "[1/4] 检查 MySQL ..."
-if ! mysqladmin ping -h"${MYSQL_HOST:-localhost}" -u"${MYSQL_USER:-root}" -p"${MYSQL_PASSWORD:-123456}" --silent >/dev/null 2>&1; then
-  echo "  MySQL 未运行，尝试启动 (brew services start mysql) ..."
-  brew services start mysql >/dev/null 2>&1 || { echo "  启动失败，请手动启动 MySQL 后重试"; exit 1; }
-  sleep 5
+DB_HOST="${MYSQL_HOST:-localhost}"
+DB_USER="${MYSQL_USER:-root}"
+# 本机 MySQL root 密码（按实际环境写死）
+DB_PASS="${MYSQL_PASSWORD:-root}"
+
+# 1) 服务器是否在运行（mysqladmin ping 只探测进程存活，不校验密码）
+if ! mysqladmin ping -h"$DB_HOST" --silent >/dev/null 2>&1; then
+  echo "  MySQL 未运行，尝试启动 ..."
+  brew services start mysql >/dev/null 2>&1 || true
+  sleep 3
+  if ! mysqladmin ping -h"$DB_HOST" --silent >/dev/null 2>&1; then
+    /usr/local/mysql/support-files/mysql.server start >/dev/null 2>&1 || true
+    sleep 5
+  fi
+  if ! mysqladmin ping -h"$DB_HOST" --silent >/dev/null 2>&1; then
+    echo "  [错误] MySQL 启动失败，请手动启动后重试："
+    echo "    Homebrew 安装：brew services start mysql"
+    echo "    dmg 安装：sudo /usr/local/mysql/support-files/mysql.server start"
+    exit 1
+  fi
 fi
 echo "  MySQL 已就绪"
 
-# 初始化数据库（若表不存在）
-if ! mysql -h"${MYSQL_HOST:-localhost}" -u"${MYSQL_USER:-root}" -p"${MYSQL_PASSWORD:-123456}" -e "USE second_hand_trade;" 2>/dev/null; then
+# 2) 校验数据库账号密码（用真实 SQL 连接，避免 mysqladmin ping 误报"已就绪"）
+if ! mysql -h"$DB_HOST" -u"$DB_USER" -p"$DB_PASS" -e "SELECT 1" >/dev/null 2>&1; then
+  echo "  [错误] MySQL 账号 ${DB_USER} 连接失败（脚本内默认密码为 ${DB_PASS}）"
+  echo "  若本机密码不同，请用环境变量覆盖后重新运行："
+  echo "    MYSQL_PASSWORD=你的密码 ./run.sh"
+  exit 1
+fi
+
+# 3) 初始化数据库（仅当库不存在时执行，可重复运行）
+if ! mysql -h"$DB_HOST" -u"$DB_USER" -p"$DB_PASS" -e "USE second_hand_trade;" >/dev/null 2>&1; then
   echo "  初始化数据库（schema.sql + init_data.sql）..."
-  mysql -h"${MYSQL_HOST:-localhost}" -u"${MYSQL_USER:-root}" -p"${MYSQL_PASSWORD:-123456}" < "$ROOT/database/schema.sql"
-  mysql -h"${MYSQL_HOST:-localhost}" -u"${MYSQL_USER:-root}" -p"${MYSQL_PASSWORD:-123456}" < "$ROOT/database/init_data.sql"
+  mysql -h"$DB_HOST" -u"$DB_USER" -p"$DB_PASS" < "$ROOT/database/schema.sql"
+  mysql -h"$DB_HOST" -u"$DB_USER" -p"$DB_PASS" < "$ROOT/database/init_data.sql"
 fi
 
 # ---------- 2. Python AI 服务 ----------
@@ -42,8 +66,8 @@ deactivate
 # ---------- 3. Java 后端 ----------
 echo "[3/4] 启动 Java 后端 (Spring Boot :8080) ..."
 cd "$ROOT/backend-java"
-export MYSQL_USER="${MYSQL_USER:-root}"
-export MYSQL_PASSWORD="${MYSQL_PASSWORD:-123456}"
+export MYSQL_USER="$DB_USER"
+export MYSQL_PASSWORD="$DB_PASS"
 export PYTHON_URL="${PYTHON_URL:-http://localhost:8000}"
 nohup mvn -q spring-boot:run > /tmp/trade-java.log 2>&1 &
 JAVA_PID=$!
