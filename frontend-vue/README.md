@@ -13,7 +13,7 @@ Vue 3（Composition API）、Vue Router 4、Element Plus、Axios、@vue/cli 5。
 ```
 frontend-vue/src/
 ├── api/index.js        # Axios 实例与全部接口封装（统一 /api 前缀与 token 头）
-├── store/auth.js       # 登录态管理（token + 用户信息，localStorage 持久化）
+├── store/auth.js       # 登录态管理（token + 用户信息，sessionStorage 按标签页隔离存储）
 ├── router/index.js     # 路由与登录守卫（未登录访问需鉴权页跳转登录）
 ├── views/              # 页面组件
 │   ├── HomeView.vue        # 首页：搜索/筛选/排序/分页
@@ -34,7 +34,7 @@ frontend-vue/src/
 | 页面 | 功能 |
 | --- | --- |
 | 首页 | 关键词模糊搜索、类别/价格区间筛选、按价格/时间排序、分页 |
-| 登录/注册 | BCrypt 登录（后端校验），token 存 localStorage |
+| 登录/注册 | BCrypt 登录（后端校验），token 存 sessionStorage |
 | 发布 | 描述一键智能提取（调 `/api/items/extract`）、AI 润色（经 Java 转发 `/polish`）、类别/成色/价格必填校验；卖家昵称只读（以登录账号为准） |
 | 详情 | 商品信息 + 价格评估卡片（均值/参考区间/三档建议/数据来源）+ 「联系卖家」直达消息页（携带商品上下文，聊天窗内直接议价） |
 | 我的 | 用户信息卡 + 四个 tab：我发布的（在售/已售标签）、我购买的（成交记录）、收藏列表、浏览记录 |
@@ -61,7 +61,7 @@ npm run build          # 生产构建，产物在 dist/
 
 ## 登录态与守卫
 
-- 登录成功将 token 与用户信息写入 `localStorage`，Axios 请求拦截器自动附带 `Authorization: Bearer {token}`；
+- 登录成功将 token 与用户信息写入 `sessionStorage`，Axios 请求拦截器自动附带 `Authorization: Bearer {token}`；
 - 路由守卫：访问「发布/我的/消息」等需登录页面时未登录则跳转 `/login`，登录后回跳原页面；
 - 401 响应统一拦截跳转登录页。
 

@@ -58,7 +58,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python3 app.py
 
-# 3. 启动 Java 后端（端口 8080，默认连 root/123456@localhost:3306/second_hand_trade）
+# 3. 启动 Java 后端（端口 8080，默认连 root/root@localhost:3306/second_hand_trade）
 cd ../backend-java
 mvn spring-boot:run
 
@@ -88,7 +88,7 @@ npm install && npm run serve
 未安装 MySQL 或未加入 PATH。macOS 执行 `brew install mysql && brew services start mysql`，Windows 安装 MySQL 8 并勾选加入 PATH。
 
 **Q2：Java 后端报 `Access denied for user 'root'`**
-数据库密码不是默认的 `123456`。用环境变量覆盖：`MYSQL_USER=root MYSQL_PASSWORD=你的密码 mvn spring-boot:run`，或在 `application.yml` 中修改默认值。
+数据库密码不是默认的 `root`。用环境变量覆盖：`MYSQL_USER=root MYSQL_PASSWORD=你的密码 mvn spring-boot:run`，或在 `application.yml` 中修改默认值。
 
 **Q3：AI 润色/话术返回固定模板，没有 AI 效果**
 LLM 未配置或网关不可达（服务自动降级，属正常行为）。按 [ai-service-python/README.md](ai-service-python/README.md) 配置 `.env` 中 `LLM_BASE_URL / LLM_API_KEY / LLM_MODEL` 三项后重启 Python 服务。

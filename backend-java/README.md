@@ -12,15 +12,15 @@ Java 17、Spring Boot 3、MyBatis（注解式 Mapper）、MySQL 8、Spring Secur
 
 ```
 src/main/java/com/trade/
-├── controller/   # 接口层：Item / Bargain / User(行为) / Auth / Admin
+├── controller/   # 接口层：Item / Bargain / User(行为) / Auth / Admin / Message
 ├── service/      # 核心业务：Search / Extract / Evaluate / Push / UserBehavior /
 │                 # BargainStateMachine(状态模式) + NegotiatingState/AcceptedState/RejectedState
-│                 # ItemService / AuthService / AdminService
+│                 # ItemService / AuthService / AdminService / MessageService
 ├── util/         # LevenshteinUtil 编辑距离、SynonymLoader 同义词、AuthTokenUtil
 ├── config/       # CorsConfig、PythonAIClient(调用 Python)、GlobalExceptionHandler
-├── entity/       # Item / BargainSession / BargainMessage / UserLog / User
+├── entity/       # Item / BargainSession / BargainMessage / UserLog / User / Message
 ├── mapper/       # 注解 SQL（含动态 `<script>` 查询）
-└── dto/          # 请求/响应对象
+└── dto/          # 请求/响应对象 (24 个)
 src/main/resources/
 ├── application.yml      # 端口、数据源、AI 服务地址（均支持环境变量覆盖）
 └── synonym.properties   # 同义词词表
@@ -38,6 +38,7 @@ src/main/resources/
 | `UserBehaviorService` | 行为记录 | 收藏/浏览落库（唯一键防重复），收藏原子切换防并发双击 |
 | `AuthService` | 认证 | BCrypt 校验 + 内存 Token 会话；登录/注册/登出 |
 | `AdminService` | 管理 | 平台统计、商品上下架/标记已售、用户角色管理、删除用户（级联清理） |
+| `MessageService` | 站内信 | 私信发送/会话列表/混合聊天流（私信+议价合并为统一时间轴）+ 未读数；Java 侧按对方聚合会话，私信与议价消息按时间升序混合排列 |
 
 ## 接口概览
 
@@ -47,6 +48,7 @@ src/main/resources/
 | 议价 | `/api/bargain/sessions` | 发起会话、查询、出价、还价、接受、拒绝、AI 话术 |
 | 用户行为 | `/api/users/{id}/favorites` 等 | 收藏/浏览记录与列表 |
 | 认证 | `/api/auth` | 注册、登录、登出、当前用户 |
+| 消息 | `/api/messages` | 发送私信、会话列表、混合聊天（私信+议价统一时间轴）、未读数 |
 | 管理 | `/api/admin` | 统计、商品管理、用户管理 |
 
 完整契约见 [docs/API.md](../docs/API.md)。
@@ -59,10 +61,10 @@ cd backend-java
 mvn spring-boot:run
 
 # 或用环境变量覆盖默认配置
-MYSQL_USER=root MYSQL_PASSWORD=123456 PYTHON_URL=http://localhost:8000 mvn spring-boot:run
+MYSQL_USER=root MYSQL_PASSWORD=root PYTHON_URL=http://localhost:8000 mvn spring-boot:run
 ```
 
-默认连接 `jdbc:mysql://localhost:3306/second_hand_trade`（账号 root/123456），均可在 `application.yml` 或环境变量中修改。
+默认连接 jdbc:mysql://localhost:3306/second_hand_trade（账号 root/root），均可在 application.yml 或环境变量中修改。
 
 ## 与 Python AI 服务的集成（降级契约）
 

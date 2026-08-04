@@ -43,7 +43,7 @@ REM ---------- 3. Java 后端 ----------
 echo [3/4] 启动 Java 后端 ^(Spring Boot :8080^) ...
 cd /d "%ROOT%backend-java"
 set MYSQL_USER=root
-set MYSQL_PASSWORD=123456
+set MYSQL_PASSWORD=root
 set PYTHON_URL=http://localhost:8000
 start "Trade-Java" cmd /k "cd /d %ROOT%backend-java && mvn spring-boot:run"
 
