@@ -61,9 +61,14 @@ public final class LevenshteinUtil {
 
     /**
      * 模糊匹配判定：关键词与目标文本满足以下任一条件即视为命中：
-     * 1. 目标文本包含关键词；
+     * 1. 目标文本包含关键词（含任意子串包含，如"入耳式有线耳机"包含"耳机"）；
      * 2. 关键词与目标文本的编辑距离不超过阈值 max(1, len/3)；
-     * 3. 目标文本的某个"词块"（按非中文字符分隔）与关键词编辑距离不超过 1。
+     * 3. 目标文本的某个"词块"（按非中文字符分隔）与关键词编辑距离不超过 1；
+     * 4. 目标文本的任意子串与关键词编辑距离不超过 max(1, len/5)
+     *    （子串级模糊：中文连续文本无分隔，支持"耳塞"近似"耳机"等错字/近音）。
+     * <p>
+     * 注意：本方法只做"加法"（判命中），不做"减法"——SQL LIKE 已命中的候选
+     * 不应再被此方法二次过滤掉，否则会导致"部分商品搜不到"。
      *
      * @param text    目标文本（商品名/描述）
      * @param keyword 搜索关键词（含同义词扩展后的单个词）
@@ -73,7 +78,7 @@ public final class LevenshteinUtil {
         if (text == null || text.isEmpty() || keyword == null || keyword.isEmpty()) {
             return false;
         }
-        // 1. 包含关系直接命中
+        // 1. 包含关系直接命中（子串包含，覆盖中文无分隔场景）
         if (text.contains(keyword)) {
             return true;
         }
@@ -91,6 +96,22 @@ public final class LevenshteinUtil {
             if (Math.abs(token.length() - keyword.length()) <= 1
                     && distance(token, keyword) <= 1) {
                 return true;
+            }
+        }
+        // 4. 子串级模糊：滑动窗口扫描文本的短子串，与关键词做小编辑距离比较
+        //    中文商品名/描述往往是无分隔连续文本，词块切分无法切出子词；
+        //    这里对 len(keyword)±2 的子串做比较，让"耳塞"能命中"入耳式耳塞"等近似。
+        int kLen = keyword.length();
+        if (kLen >= 2) {
+            int subThreshold = Math.max(1, kLen / 5);
+            int maxLen = Math.min(text.length(), kLen + 2);
+            for (int len = Math.max(2, kLen - 2); len <= maxLen; len++) {
+                for (int i = 0; i + len <= text.length(); i++) {
+                    String sub = text.substring(i, i + len);
+                    if (distance(sub, keyword) <= subThreshold) {
+                        return true;
+                    }
+                }
             }
         }
         return false;

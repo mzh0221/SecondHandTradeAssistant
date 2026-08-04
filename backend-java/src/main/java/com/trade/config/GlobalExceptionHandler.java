@@ -44,6 +44,12 @@ public class GlobalExceptionHandler {
         return Result.error(409, e.getMessage());
     }
 
+    /** 接口路径不存在（Spring Boot 3 对未匹配路径抛 NoResourceFoundException），返回 404 而非 500 */
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public Result<Void> handleNoResource(org.springframework.web.servlet.resource.NoResourceFoundException e) {
+        return Result.error(404, "接口不存在：" + e.getResourcePath());
+    }
+
     /** 兜底异常：不向客户端透传内部细节，完整信息仅记录日志 */
     @ExceptionHandler(Exception.class)
     public Result<Void> handleException(Exception e) {

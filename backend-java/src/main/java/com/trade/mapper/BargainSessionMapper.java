@@ -40,6 +40,15 @@ public interface BargainSessionMapper {
     @Delete("DELETE FROM bargain_session WHERE buyer_id = #{buyerId}")
     int deleteByBuyerId(@Param("buyerId") Long buyerId);
 
+    /**
+     * 删除某商品上与指定用户相关的会话（“重新议价”用）。
+     * 买家发起“重新议价”时，删除该商品上自己参与的旧会话（含 REJECTED/ACCEPTED），
+     * 使商品回到“未议价”状态，避免轮询拉回旧会话导致界面闪回。
+     */
+    @Delete("DELETE b FROM bargain_session b JOIN item i ON b.item_id = i.id " +
+            "WHERE b.item_id = #{itemId} AND (b.buyer_id = #{userId} OR i.seller_id = #{userId})")
+    int deleteByItemAndParty(@Param("itemId") Long itemId, @Param("userId") Long userId);
+
     /** 查询某买家发起的全部会话 ID（管理端删除用户时先清理其消息） */
     @Select("SELECT id FROM bargain_session WHERE buyer_id = #{buyerId}")
     List<Long> findIdsByBuyerId(@Param("buyerId") Long buyerId);
@@ -64,4 +73,22 @@ public interface BargainSessionMapper {
     /** 统计某买家对某商品进行中的议价会话数（防同一买家重复发起） */
     @Select("SELECT COUNT(*) FROM bargain_session WHERE item_id = #{itemId} AND buyer_id = #{buyerId} AND status = 'NEGOTIATING'")
     long countActiveByItemAndBuyer(@Param("itemId") Long itemId, @Param("buyerId") Long buyerId);
+
+    /**
+     * 查询某商品上、与指定用户相关的最近一个会话（买家视角：自己发起的；
+     * 卖家视角：自己商品上被发起的）。消息页议价面板用。
+     */
+    @Select("SELECT b.* FROM bargain_session b JOIN item i ON b.item_id = i.id " +
+            "WHERE b.item_id = #{itemId} AND (b.buyer_id = #{userId} OR i.seller_id = #{userId}) " +
+            "ORDER BY b.id DESC LIMIT 1")
+    BargainSession findLatestByItemAndParty(@Param("itemId") Long itemId, @Param("userId") Long userId);
+
+    /**
+     * 查询某买家已成交（ACCEPTED）的商品列表（“我的-我购买的”用）。
+     * JOIN item 直接返回商品，按成交时间倒序。
+     */
+    @Select("SELECT i.* FROM bargain_session b JOIN item i ON b.item_id = i.id " +
+            "WHERE b.buyer_id = #{buyerId} AND b.status = 'ACCEPTED' " +
+            "ORDER BY b.updated_at DESC, b.id DESC")
+    List<com.trade.entity.Item> findAcceptedItemsByBuyer(@Param("buyerId") Long buyerId);
 }

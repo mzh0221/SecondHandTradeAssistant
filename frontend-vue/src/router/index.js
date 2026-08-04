@@ -34,6 +34,12 @@ const routes = [
     meta: { title: '我的', requiresAuth: true }
   },
   {
+    path: '/messages',
+    name: 'messages',
+    component: () => import('../views/MessageView.vue'),
+    meta: { title: '消息', requiresAuth: true }
+  },
+  {
     path: '/admin',
     name: 'admin',
     component: () => import('../views/AdminView.vue'),

@@ -114,7 +114,7 @@ export function extractItem(text) {
 
 /* ---------------- 议价 Bargain ---------------- */
 
-// 2.1 发起议价
+// 2.1 发起议价（买家身份取登录用户，无需传 buyerId）
 export function createBargainSession(data) {
   return request.post('/bargain/sessions', data)
 }
@@ -139,14 +139,19 @@ export function acceptBargain(sessionId, data) {
   return request.post(`/bargain/sessions/${sessionId}/accept`, data)
 }
 
-// 2.6 拒绝（结束议价）
+// 2.6 拒绝（结束议价）：身份由后端按登录用户自动判定，只需传 content
 export function rejectBargain(sessionId, data) {
   return request.post(`/bargain/sessions/${sessionId}/reject`, data)
 }
 
-// 2.7 AI 议价话术
+// 2.7 AI 议价话术：说话方由后端自动判定，只需传 context
 export function aiReply(sessionId, data) {
   return request.post(`/bargain/sessions/${sessionId}/ai-reply`, data)
+}
+
+// 2.8 重新议价：删除该商品上与当前用户相关的旧会话，回到"未议价"状态
+export function resetBargainSession(data) {
+  return request.post('/bargain/sessions/reset', data)
 }
 
 /* ---------------- 认证 Auth ---------------- */
@@ -235,6 +240,38 @@ export function getNotifications(userId, config = {}) {
   return request.get(`/users/${userId}/notifications`, config)
 }
 
+// 3.7 我发布的商品（含已售/下架）
+export function getPublished(userId) {
+  return request.get(`/users/${userId}/published`)
+}
+
+// 3.8 我购买的商品（议价成交）
+export function getPurchased(userId) {
+  return request.get(`/users/${userId}/purchased`)
+}
+
+/* ---------------- 站内信 Message ---------------- */
+
+// 发送私信（{ receiverId, content, itemId? }）
+export function sendMessage(data) {
+  return request.post('/messages', data)
+}
+
+// 会话列表
+export function getConversations(config = {}) {
+  return request.get('/messages/conversations', config)
+}
+
+// 与某人的混合聊天（私信+议价）：itemId 可选，来自详情页"联系卖家"，返回 { messages, bargain }
+export function getMessages(otherId, itemId) {
+  return request.get(`/messages/with/${otherId}`, { params: { itemId } })
+}
+
+// 未读总数（导航栏红点）
+export function getUnreadCount(config = {}) {
+  return request.get('/messages/unread-count', config)
+}
+
 /* ---------------- Python AI 服务（FastAPI :8000） ---------------- */
 
 // 4.1 健康检查
@@ -280,6 +317,12 @@ export default {
   getBrowseHistory,
   getRecommendations,
   getNotifications,
+  getPublished,
+  getPurchased,
+  sendMessage,
+  getConversations,
+  getMessages,
+  getUnreadCount,
   aiHealth,
   polishText,
   generateReply

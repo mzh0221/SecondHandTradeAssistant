@@ -24,7 +24,17 @@
           <router-link v-if="auth.isAdmin" to="/admin" class="nav-link admin-link" :class="{ active: isActive('/admin') }">
             平台管理
           </router-link>
-          <PushNotification v-if="auth.isLoggedIn" class="nav-bell" />
+          <router-link
+            v-if="auth.isLoggedIn"
+            to="/messages"
+            class="nav-link msg-link"
+            :class="{ active: isActive('/messages') }"
+          >
+            <el-badge :value="msgUnread" :hidden="msgUnread === 0" :max="99" class="msg-badge">
+              <el-icon :size="18" class="msg-icon"><Message /></el-icon>
+            </el-badge>
+            <span>消息</span>
+          </router-link>
           <template v-if="auth.isLoggedIn">
             <router-link to="/mine" class="user-chip" :title="auth.username">
               <span class="user-avatar">{{ auth.displayName.charAt(0) }}</span>
@@ -42,8 +52,8 @@
       <router-view />
     </main>
 
-    <!-- 页脚：深绿版权区 -->
-    <footer class="site-footer">
+    <!-- 页脚：深绿版权区（消息页隐藏，让聊天界面占满视口、内部滚动） -->
+    <footer v-if="!isMessagesPage" class="site-footer">
       <div class="container footer-inner">
         <div class="footer-col footer-about">
           <div class="footer-title">校园二手交易智能助手</div>
@@ -80,29 +90,61 @@
 
 <script>
 import { ElMessage } from 'element-plus'
-import PushNotification from './components/PushNotification.vue'
-import { logout as apiLogout, getMe } from './api'
+import { Message } from '@element-plus/icons-vue'
+import { logout as apiLogout, getMe, getUnreadCount, getNotifications } from './api'
 import auth from './store/auth'
 
 export default {
   name: 'App',
-  components: { PushNotification },
+  components: { Message },
   data() {
     return {
       auth,
+      msgUnread: 0,
       badgeNote: '站标图标（t_logo.png）'
+    }
+  },
+  computed: {
+    /** 消息页：隐藏页脚，聊天界面占满视口高度，聊天框内部滚动 */
+    isMessagesPage() {
+      return this.$route.name === 'messages'
     }
   },
   created() {
     this.validateSession()
+    // 全局消息未读轮询：登录后每 5s 刷新一次导航栏红点。
+    // 与消息页内部轮询节奏一致，任何用户在任意页面（首页/我的/详情/发布）都能及时看到新消息，
+    // 解决"对方发消息我收不到"的根本问题（原 30s 间隔太长，感知不到新消息）。
+    this.msgTimer = setInterval(() => {
+      if (auth.isLoggedIn) this.loadMsgUnread()
+    }, 5000)
+  },
+  beforeUnmount() {
+    if (this.msgTimer) clearInterval(this.msgTimer)
   },
   methods: {
+    async loadMsgUnread() {
+      if (!auth.userId) return
+      try {
+        // 未读数 = 站内信未读 + 系统推送未读（markRead=false 只统计不标记，推送红点不会因轮询误吞）
+        const [msgRes, notiRes] = await Promise.all([
+          getUnreadCount({ silent: true }),
+          getNotifications(auth.userId, { params: { markRead: false }, silent: true }).catch(() => null)
+        ])
+        const msg = (msgRes && msgRes.unread) || 0
+        const noti = (notiRes && notiRes.unread) || 0
+        this.msgUnread = msg + noti
+      } catch (e) {
+        // 静默失败，保留上次数值
+      }
+    },
     /** 启动时校验本地登录态：token 失效则清理并跳转登录页（401 由拦截器处理） */
     async validateSession() {
       if (!auth.isLoggedIn) return
       try {
         const user = await getMe()
         auth.setUser(user)
+        this.loadMsgUnread()
       } catch (e) {
         // 401 已由拦截器清理登录态并跳转；其余错误静默保留本地状态
       }
@@ -120,6 +162,7 @@ export default {
         // 即便服务端登出失败，本地登录态也照常清除
       }
       auth.logout()
+      this.msgUnread = 0
       ElMessage.success('已退出登录')
       this.$router.push('/')
     }
@@ -215,10 +258,6 @@ export default {
   font-weight: 700;
 }
 
-.nav-bell {
-  margin-left: 10px;
-}
-
 /* 管理员导航链接：橙色描边区分 */
 .admin-link {
   border: 1px solid rgba(230, 144, 30, 0.75);
@@ -232,6 +271,23 @@ export default {
 }
 .admin-link.active {
   color: #e6901e !important;
+}
+
+/* 消息入口：图标 + 未读红点 */
+.msg-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  padding: 6px 14px;
+}
+
+.msg-link .msg-badge :deep(.el-badge__content) {
+  border: none;
+}
+
+.msg-icon {
+  display: inline-flex;
 }
 
 /* ---------- 用户区 ---------- */

@@ -9,6 +9,14 @@
       </div>
       <div class="user-stats">
         <div class="stat-item">
+          <b>{{ published.length }}</b>
+          <span>发布</span>
+        </div>
+        <div class="stat-item">
+          <b>{{ purchased.length }}</b>
+          <span>购买</span>
+        </div>
+        <div class="stat-item">
           <b>{{ favorites.length }}</b>
           <span>收藏</span>
         </div>
@@ -16,16 +24,67 @@
           <b>{{ browse.length }}</b>
           <span>浏览</span>
         </div>
-        <div class="stat-item">
-          <b>{{ unread }}</b>
-          <span>未读推送</span>
-        </div>
       </div>
     </div>
 
-    <!-- 三个板块 -->
+    <!-- 四个板块 -->
     <div class="mine-card njfu-card">
       <el-tabs v-model="activeTab" class="mine-tabs">
+        <!-- 我发布的 -->
+        <el-tab-pane label="我发布的" name="published">
+          <div v-loading="loadingPublished">
+            <el-empty v-if="!loadingPublished && published.length === 0" description="还没有发布过商品，去首页发布一件吧" />
+            <div v-for="item in published" :key="item.id" class="mine-item" @click="goDetail(item.id)">
+              <div class="mine-thumb" :style="{ background: gradientOf(item.category) }">
+                <el-icon :size="24"><component :is="iconOf(item.category)" /></el-icon>
+              </div>
+              <div class="mine-info">
+                <div class="mine-name">
+                  {{ item.name }}
+                  <el-tag
+                    size="small"
+                    :type="item.status === 'ON_SALE' ? 'success' : 'info'"
+                    effect="light"
+                    class="status-tag"
+                  >{{ item.status === 'ON_SALE' ? '在售' : '已售' }}</el-tag>
+                </div>
+                <div class="mine-tags">
+                  <el-tag size="small" effect="plain">{{ item.category }}</el-tag>
+                  <el-tag size="small" effect="plain" class="tag-cond">{{ item.itemCondition }}</el-tag>
+                </div>
+              </div>
+              <div class="mine-right">
+                <span class="price-text mine-price">¥{{ priceText(item.price) }}</span>
+                <span class="mine-time">{{ formatTime(item.createdAt) }}</span>
+              </div>
+            </div>
+          </div>
+        </el-tab-pane>
+
+        <!-- 我购买的 -->
+        <el-tab-pane label="我购买的" name="purchased">
+          <div v-loading="loadingPurchased">
+            <el-empty v-if="!loadingPurchased && purchased.length === 0" description="还没有成交记录，看到心仪商品就去议价吧" />
+            <div v-for="item in purchased" :key="item.id" class="mine-item" @click="goDetail(item.id)">
+              <div class="mine-thumb" :style="{ background: gradientOf(item.category) }">
+                <el-icon :size="24"><component :is="iconOf(item.category)" /></el-icon>
+              </div>
+              <div class="mine-info">
+                <div class="mine-name">{{ item.name }}</div>
+                <div class="mine-tags">
+                  <el-tag size="small" effect="plain">{{ item.category }}</el-tag>
+                  <el-tag size="small" effect="plain" class="tag-cond">{{ item.itemCondition }}</el-tag>
+                  <span class="mine-seller">卖家：{{ item.seller }}</span>
+                </div>
+              </div>
+              <div class="mine-right">
+                <span class="price-text mine-price">¥{{ priceText(item.price) }}</span>
+                <span class="mine-time">{{ formatTime(item.createdAt) }}</span>
+              </div>
+            </div>
+          </div>
+        </el-tab-pane>
+
         <!-- 收藏列表 -->
         <el-tab-pane label="收藏列表" name="favorites">
           <div v-loading="loadingFav">
@@ -73,35 +132,6 @@
             </div>
           </div>
         </el-tab-pane>
-
-        <!-- 推送消息（未读红点） -->
-        <el-tab-pane name="notifications">
-          <template #label>
-            <span class="notify-tab">
-              推送消息
-              <el-badge v-if="unread > 0" :value="unread" :max="99" class="notify-badge" />
-            </span>
-          </template>
-          <div v-loading="loadingNotify">
-            <el-empty v-if="!loadingNotify && notifications.length === 0" description="暂时没有推送消息" />
-            <div
-              v-for="n in notifications"
-              :key="n.id"
-              class="mine-item notify-item"
-              :class="{ 'is-unread': !n.read }"
-              @click="goDetail(n.itemId)"
-            >
-              <div class="notify-dot" v-if="!n.read"></div>
-              <div class="mine-info notify-info">
-                <div class="mine-name notify-content">{{ n.content }}</div>
-                <div class="notify-time">{{ formatTime(n.createdAt) }}</div>
-              </div>
-              <div class="mine-right">
-                <span class="notify-go">查看商品 ›</span>
-              </div>
-            </div>
-          </div>
-        </el-tab-pane>
       </el-tabs>
     </div>
   </div>
@@ -111,7 +141,8 @@
 import {
   getFavorites,
   getBrowseHistory,
-  getNotifications
+  getPublished,
+  getPurchased
 } from '../api'
 import auth from '../store/auth'
 import { iconOf, gradientOf } from '../utils/category'
@@ -121,22 +152,47 @@ export default {
   name: 'MineView',
   data() {
     return {
-      activeTab: 'favorites',
+      auth,
+      activeTab: 'published',
+      published: [],
+      purchased: [],
       favorites: [],
       browse: [],
-      notifications: [],
-      unread: 0,
+      loadingPublished: false,
+      loadingPurchased: false,
       loadingFav: false,
-      loadingBrowse: false,
-      loadingNotify: false
+      loadingBrowse: false
     }
   },
   created() {
+    this.loadPublished()
+    this.loadPurchased()
     this.loadFavorites()
     this.loadBrowse()
-    this.loadNotifications()
   },
   methods: {
+    async loadPublished() {
+      this.loadingPublished = true
+      try {
+        const data = await getPublished(auth.userId)
+        this.published = (data && data.list) || []
+      } catch (e) {
+        this.published = []
+      } finally {
+        this.loadingPublished = false
+      }
+    },
+    async loadPurchased() {
+      this.loadingPurchased = true
+      try {
+        const data = await getPurchased(auth.userId)
+        this.purchased = (data && data.list) || []
+      } catch (e) {
+        this.purchased = []
+      } finally {
+        this.loadingPurchased = false
+      }
+    },
     async loadFavorites() {
       this.loadingFav = true
       try {
@@ -157,19 +213,6 @@ export default {
         this.browse = []
       } finally {
         this.loadingBrowse = false
-      }
-    },
-    async loadNotifications() {
-      this.loadingNotify = true
-      try {
-        const data = await getNotifications(auth.userId)
-        this.notifications = (data && data.list) || []
-        this.unread = (data && data.unread) || 0
-      } catch (e) {
-        this.notifications = []
-        this.unread = 0
-      } finally {
-        this.loadingNotify = false
       }
     },
     goDetail(id) {
@@ -268,12 +311,6 @@ export default {
   color: #308a70;
 }
 
-.notify-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .mine-item {
   display: flex;
   align-items: center;
@@ -314,6 +351,11 @@ export default {
   white-space: nowrap;
 }
 
+.status-tag {
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+
 .mine-tags {
   display: flex;
   align-items: center;
@@ -346,35 +388,5 @@ export default {
 .mine-time {
   font-size: 12px;
   color: #999999;
-}
-
-/* 推送消息 */
-.notify-item {
-  position: relative;
-  padding-left: 20px;
-}
-
-.notify-dot {
-  position: absolute;
-  left: 4px;
-  top: 22px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #e6901e;
-}
-
-.notify-content {
-  white-space: normal;
-}
-
-.notify-time {
-  font-size: 12px;
-  color: #999999;
-}
-
-.notify-go {
-  font-size: 13px;
-  color: #009dab;
 }
 </style>

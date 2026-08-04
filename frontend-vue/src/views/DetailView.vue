@@ -59,13 +59,22 @@
               </el-icon>
               {{ favorited ? '已收藏' : '收藏' }}
             </el-button>
+            <el-button
+              v-if="canContactSeller"
+              size="large"
+              type="success"
+              plain
+              @click="onContactSeller"
+            >
+              <el-icon style="margin-right: 6px"><ChatDotRound /></el-icon>
+              联系卖家
+            </el-button>
           </div>
         </div>
       </div>
 
-      <!-- 价格评估 + 议价聊天 -->
+      <!-- 价格评估卡片 -->
       <div class="detail-bottom">
-        <!-- 价格评估卡片 -->
         <div class="eval-card njfu-card">
           <div class="section-header eval-header">
             <span class="title">价格评估</span>
@@ -98,14 +107,6 @@
 
           <div v-else class="eval-body eval-empty">{{ evaluation && evaluation.adviceText ? evaluation.adviceText : '暂无评估数据' }}</div>
         </div>
-
-        <!-- 议价聊天窗 -->
-        <BargainChat
-          :item-id="item.id"
-          :item-name="item.name"
-          :seller-name="item.seller"
-          :item-price="item.price"
-        />
       </div>
     </template>
 
@@ -118,8 +119,7 @@
 
 <script>
 import { getItem, toggleFavorite, getFavorites, recordBrowse } from '../api'
-import BargainChat from '../components/BargainChat.vue'
-import { Star, StarFilled, InfoFilled } from '@element-plus/icons-vue'
+import { Star, StarFilled, InfoFilled, ChatDotRound } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import auth from '../store/auth'
 import { iconOf, gradientOf } from '../utils/category'
@@ -127,7 +127,7 @@ import { priceText, formatTime } from '../utils/format'
 
 export default {
   name: 'DetailView',
-  components: { BargainChat, Star, StarFilled, InfoFilled },
+  components: { Star, StarFilled, InfoFilled, ChatDotRound },
   setup() {
     const router = useRouter()
     return { router }
@@ -144,6 +144,11 @@ export default {
   computed: {
     isLoggedIn() {
       return auth.isLoggedIn
+    },
+    /** 是否展示"联系卖家"：已登录且商品已绑定卖家账号，且不是自己发布的商品 */
+    canContactSeller() {
+      if (!this.item || !this.item.sellerId) return false
+      return !(this.isLoggedIn && String(this.item.sellerId) === String(auth.userId))
     },
     /** 是否有完整评估数据（referenceRange 至少两项），否则展示空态 */
     hasEvaluation() {
@@ -202,6 +207,19 @@ export default {
       } finally {
         this.favLoading = false
       }
+    },
+    /** 跳转消息页，直接打开与卖家的会话（携带商品上下文，聊天窗内可直接议价） */
+    onContactSeller() {
+      if (!this.requireLogin()) return
+      this.router.push({
+        name: 'messages',
+        query: {
+          to: this.item.sellerId,
+          name: this.item.seller,
+          itemId: this.item.id,
+          itemName: this.item.name
+        }
+      })
     },
     iconOf,
     gradientOf,
@@ -332,14 +350,7 @@ export default {
 }
 
 .detail-bottom {
-  display: grid;
-  grid-template-columns: 380px 1fr;
-  gap: 20px;
-  align-items: start;
-}
-
-@media (max-width: 960px) {
-  .detail-bottom { grid-template-columns: 1fr; }
+  display: block;
 }
 
 /* ---------- 评估卡片 ---------- */

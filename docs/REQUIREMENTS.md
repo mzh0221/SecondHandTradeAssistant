@@ -15,7 +15,7 @@
 | B5 | 价格区间筛选 | minPrice/maxPrice 组合过滤 | `GET /api/items?minPrice=&maxPrice=` | ✅ |
 | B6 | 排序 | 按价格、发布时间升降序 | `sortBy / sortOrder` | ✅ |
 | B7 | 收藏功能 | 收藏/取消收藏、收藏列表 | `POST /api/users/{id}/favorites`、`GET .../favorites` | ✅ |
-| B8 | 商品议价（聊天式） | 状态机驱动聊天窗：出价/还价/接受/拒绝 | `BargainStateMachine.java`、`BargainChat.vue` | ✅ |
+| B8 | 商品议价（聊天式） | 状态机驱动议价，已并入消息页聊天窗（详情页"联系卖家"→ 混合聊天流 + 议价面板），出价/还价/接受/拒绝，角色由登录态自动判定 | `BargainStateMachine.java`、`MessageView.vue`、`MessageService.chatWith` | ✅ |
 | B9 | 数据清洗与预处理 | 校园论坛/群聊原始语料 → 规则清洗 → 入库 | `database/data_cleaning/`（raw_data.csv、cleaning_log.txt、cleaning_rules.md） | ✅ |
 | B10 | 初始化数据 | 手工整理 ≥30 条商品记录 | `database/init_data.sql` | ✅ |
 
@@ -27,7 +27,7 @@
 | A2 | 模糊匹配 + 同义词 | 手写 Levenshtein 编辑距离 + `synonym.properties` 同义词组 | `LevenshteinUtil.java`、`SynonymLoader.java`、`SearchService.java` | ✅ |
 | A3 | 议价状态机 | 状态模式管理议价流转，非法转移拦截 | `BargainStateMachine.java` | ✅ |
 | A4 | 价格评估（均值/标准差） | 同类（同成色优先）**历史成交价**评估：成交价回流自议价会话，样本不足时降级用同类别在售价，输出参考区间与三档建议，附数据来源说明 | `EvaluateService.java`、`BargainSessionMapper.findDealPricesByCategory`、详情页评估卡片 | ✅ |
-| A5 | 基于收藏/浏览的主动推送 | 长期记忆 user_log → 同类新品上架红点提醒 | `PushService.java`、`GET /api/users/{id}/recommendations`、`PushNotification.vue` | ✅ |
+| A5 | 基于收藏/浏览的主动推送 | 长期记忆 user_log → 同类新品上架提醒，并入消息页「系统通知」（查看即已读） | `PushService.java`、`GET /api/users/{id}/recommendations`、`MessageView.vue` | ✅ |
 | A6 | AI 描述润色 | Python FastAPI `/polish` + LLM，无 Key 时返回原文 | `ai-service-python/app.py`、`llm_client.py` | ✅ |
 | A7 | AI 议价话术 | Python FastAPI `/generate`，LLM 不可用时规则话术降级 | `ai-service-python/app.py`、`prompts.py` | ✅ |
 | A8 | 跨语言集成（Java ⇄ Python） | PythonAIClient（RestTemplate）调用 Python AI 服务，统一 JSON 契约 | `PythonAIClient.java`、`docs/API.md` §4 | ✅ |
@@ -62,11 +62,11 @@
 
 > 小周对山地车 260 元的标价不满意。
 
-1. 小周在详情页发起议价，输入 200 元，聊天窗出现「OFFER」消息；
-2. 卖家在会话中回复还价 240 元；小周点击「AI 帮我说话」：
+1. 小周在商品详情页点击「联系卖家」，进入消息页聊天窗（会话自动关联该商品），输入期望价格 200 元点击「发起议价」，聊天流出现「出价 ¥200」消息；
+2. 卖家在消息页同一聊天窗中回复还价 240 元；小周点击「AI 话术」：
    - Python `/generate` 调用 LLM 生成买家话术「学长好，我是大一新生，预算有限，220 能拿下吗？诚心想要」；
    - LLM 未配置时自动降级为规则话术，不影响聊天流程；
-3. 双方最终在 225 元达成一致，小周点击「接受」，状态机流转 `NEGOTIATING → ACCEPTED`，商品自动标记 SOLD。
+3. 双方最终在 225 元达成一致，卖家点击「接受并成交」，状态机流转 `NEGOTIATING → ACCEPTED`，商品自动标记 SOLD；买家无权对自己的议价直接成交。
 
 ### 场景 4：主动推送
 

@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | A | backend-java | Spring Boot 后端全部代码、跨语言集成（PythonAIClient）、一键启动脚本 `run.sh`、前后端联调 |
 | B | ai-service-python | FastAPI 服务、LangChain 接入 OpenAI 兼容网关、提示词设计、优雅降级策略、`.env.example` |
-| C | frontend-vue | Vue3 全部页面（首页/登录/发布/详情/我的/管理）、登录态与路由守卫、Axios 封装、议价聊天窗、推送红点 |
+| C | frontend-vue | Vue3 全部页面（首页/登录/发布/详情/我的/消息/管理）、登录态与路由守卫、Axios 封装、议价聊天窗、站内信与系统通知 |
 | D | database、docs | 建表脚本 `schema.sql`、种子数据与数据清洗（`raw_data.csv` → `init_data.sql`）、测试用例设计、全套课程文档 |
 
 > 提交前请将上表替换为小组成员真实姓名与学号。

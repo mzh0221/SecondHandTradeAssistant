@@ -134,10 +134,17 @@ public class PushService {
 
     /**
      * 推送消息（红点）：由推荐结果生成通知列表与未读数。
-     * 首次返回后视为已读（内存跟踪）。
+     * <p>
+     * markRead=true（消息页查看）时，先标记已读再返回，与站内信"打开即已读"行为一致；
+     * markRead=false（导航栏未读统计）时只读不标记，保证新推送不会被轮询误吞。
      */
-    public List<Notification> getNotifications(Long userId) {
+    public List<Notification> getNotifications(Long userId, boolean markRead) {
         List<Recommendation> recs = getRecommendations(userId);
+        // 查看场景先标记已读，再基于最新已读集合构建返回结果
+        if (markRead && !recs.isEmpty()) {
+            readItemIds.computeIfAbsent(userId, k -> new HashSet<>())
+                    .addAll(recs.stream().map(r -> r.getItem().getId()).toList());
+        }
         Set<Long> read = readItemIds.getOrDefault(userId, Set.of());
 
         List<Notification> notifications = new ArrayList<>();
@@ -152,9 +159,6 @@ public class PushService {
             n.setCreatedAt(item.getCreatedAt());
             notifications.add(n);
         }
-        // 首次展示后记为已读，下次拉取时红点消失
-        readItemIds.computeIfAbsent(userId, k -> new HashSet<>())
-                .addAll(recs.stream().map(r -> r.getItem().getId()).toList());
         return notifications;
     }
 

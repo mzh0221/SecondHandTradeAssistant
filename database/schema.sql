@@ -10,6 +10,7 @@ CREATE DATABASE IF NOT EXISTS second_hand_trade
   DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE second_hand_trade;
 
+DROP TABLE IF EXISTS message;
 DROP TABLE IF EXISTS bargain_message;
 DROP TABLE IF EXISTS bargain_session;
 DROP TABLE IF EXISTS user_log;
@@ -36,15 +37,16 @@ CREATE TABLE item (
   item_condition VARCHAR(10)   NOT NULL COMMENT '成色：全新/九成新/八成新/七成新/六成新',
   price          DECIMAL(10,2) NOT NULL COMMENT '价格（元）',
   description    VARCHAR(1000) DEFAULT NULL COMMENT '详细描述',
-  seller         VARCHAR(50)   NOT NULL COMMENT '卖家昵称',
-  seller_id      BIGINT        DEFAULT NULL COMMENT '卖家用户ID（users.id，可空：种子数据未映射账号）',
+  seller         VARCHAR(50)   NOT NULL COMMENT '卖家昵称（冗余展示）',
+  seller_id      BIGINT        NOT NULL COMMENT '卖家用户ID（users.id，发布时由登录账号绑定）',
   status         VARCHAR(10)   NOT NULL DEFAULT 'ON_SALE' COMMENT 'ON_SALE在售/SOLD已售/OFF下架',
   created_at     DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '发布时间',
   KEY idx_category (category),
   KEY idx_price (price),
   KEY idx_created (created_at),
   KEY idx_seller (seller_id),
-  CONSTRAINT fk_item_seller FOREIGN KEY (seller_id) REFERENCES users(id) ON DELETE SET NULL
+  -- 删除用户时其发布的商品级联删除（商品→议价会话→议价消息→行为日志全链自动清理）
+  CONSTRAINT fk_item_seller FOREIGN KEY (seller_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 议价会话（状态机核心表）
@@ -92,7 +94,25 @@ CREATE TABLE user_log (
   CONSTRAINT fk_log_item FOREIGN KEY (item_id) REFERENCES item(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 站内信（用户间私信：买家/卖家在详情页“联系卖家”或消息页发起）
+CREATE TABLE message (
+  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+  sender_id   BIGINT        NOT NULL COMMENT '发送方（users.id）',
+  receiver_id BIGINT        NOT NULL COMMENT '接收方（users.id）',
+  content     VARCHAR(500)  NOT NULL COMMENT '消息内容',
+  item_id     BIGINT        DEFAULT NULL COMMENT '关联商品（可空，来自详情页联系卖家）',
+  is_read     TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '是否已读：0未读/1已读',
+  created_at  DATETIME      DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_sender (sender_id),
+  KEY idx_receiver (receiver_id),
+  KEY idx_read (receiver_id, is_read),
+  CONSTRAINT fk_msg_sender FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_msg_receiver FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_msg_item FOREIGN KEY (item_id) REFERENCES item(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- 种子用户（密码统一为 123456，BCrypt 哈希；user1/user2/user3 为普通用户，admin 为管理员）
+-- 全部种子商品的卖家（seller_id）由 init_data.sql 按昵称分配到这 4 个保留用户名下
 INSERT INTO users (id, username, name, password_hash, role) VALUES
   (1, 'user1', '水杉学长',   '$2b$12$j50.7WnnX5P12NQIajhETuAG815PioM8i.r1T86odTFN0DJ.nPFnS', 'USER'),
   (2, 'user2', '梧桐学姐',   '$2b$12$qeE4jWqRfGdsmGknxHK3ru0vjZWMp/Vf0x1lexlNKaHbvekMJ6P1O', 'USER'),

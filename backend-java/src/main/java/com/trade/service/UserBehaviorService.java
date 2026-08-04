@@ -93,10 +93,14 @@ public class UserBehaviorService {
         return pushService.getRecommendations(userId);
     }
 
-    /** 推送消息（红点） */
-    public List<Notification> notifications(Long userId) {
+    /**
+     * 推送消息（红点）。
+     *
+     * @param markRead 是否在返回后标记为已读：消息页查看传 true；导航栏未读统计传 false（只读不标记）
+     */
+    public List<Notification> notifications(Long userId, boolean markRead) {
         requireUser(userId);
-        return pushService.getNotifications(userId);
+        return pushService.getNotifications(userId, markRead);
     }
 
     /** 校验用户存在 */

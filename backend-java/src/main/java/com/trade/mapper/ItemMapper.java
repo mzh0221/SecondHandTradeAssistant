@@ -105,6 +105,10 @@ public interface ItemMapper {
     @Select("SELECT * FROM item ORDER BY created_at DESC, id DESC")
     List<Item> findAllForAdmin();
 
+    /** 查询某卖家发布的全部商品（含已售/下架，按时间倒序；“我的-我发布的”用） */
+    @Select("SELECT * FROM item WHERE seller_id = #{sellerId} ORDER BY created_at DESC, id DESC")
+    List<Item> findBySellerId(@Param("sellerId") Long sellerId);
+
     /** 各状态商品数量（管理端统计用） */
     @Select("SELECT status, COUNT(*) AS cnt FROM item GROUP BY status")
     List<java.util.Map<String, Object>> countByStatus();

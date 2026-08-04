@@ -69,7 +69,7 @@ NFR-4 可维护性：算法集中于 Service 层，提示词独立配置。
   1. 买家在详情页发起议价（初始报价）；
   2. 状态机创建会话 `NEGOTIATING`，消息落 `bargain_message`；
   3. 卖家还价 / 买家再出价，循环往复；
-  4. 任一方点击「接受」→ `ACCEPTED`，商品状态 SOLD；或「拒绝」→ `REJECTED`。
+  4. 卖家点击「接受」→ `ACCEPTED`，商品状态 SOLD；任一方点击「拒绝」→ `REJECTED`。
 - 扩展：任一方点击「AI 帮我说话」→ Java 调 Python `/generate` → 生成话术（失败则规则降级）。
 - 边界：会话已结束（ACCEPTED/REJECTED）后任何操作均被拦截（见 3.4）。
 

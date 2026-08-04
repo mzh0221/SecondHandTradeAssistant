@@ -139,9 +139,10 @@ public class BargainStateMachine {
     }
 
     /**
-     * 买家接受（成交确认）：状态 NEGOTIATING -> ACCEPTED，商品状态 -> SOLD。
+     * 卖家接受（成交确认）：状态 NEGOTIATING -> ACCEPTED，商品状态 -> SOLD。
      * <p>
-     * 并发防护：商品置 SOLD 使用条件更新（仅 ON_SALE 时生效），
+     * 接受方仅限卖家本人（身份校验在 Controller 完成）：买家发起议价后不能自成交，
+     * 由卖家确认成交。并发防护：商品置 SOLD 使用条件更新（仅 ON_SALE 时生效），
      * 若商品已被其他买家成交（影响行数 0），本次接受失败并回滚，
      * 从数据库层面杜绝"一物多卖"。
      */
@@ -155,7 +156,7 @@ public class BargainStateMachine {
             throw new IllegalArgumentException("商品已被其他买家成交或已下架，无法接受");
         }
         sessionMapper.updateStatus(sessionId, STATUS_ACCEPTED);
-        saveMessage(sessionId, "BUYER", "ACCEPT", null, content != null ? content : "成交！");
+        saveMessage(sessionId, "SELLER", "ACCEPT", null, content != null ? content : "成交！");
         return getSession(sessionId);
     }
 
